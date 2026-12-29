@@ -1,4 +1,4 @@
-import {createCollection,addBookmark,selectBookmarks} from './domain.js';
+import {createCollection,addBookmark,selectBookmarks,setBookmarkState} from './domain.js';
 import {KEY,readLibrary,saveLibrary,readOriginalLibrary} from './store.js';
 const $=id=>document.getElementById(id);
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
@@ -23,11 +23,27 @@ function renderCards(){
   const card=el('article',undefined,'link-card'),meta=el('div',undefined,'card-meta');meta.append(el('span',collections.get(bookmark.collectionId)||'Unfiled'),el('span',bookmark.archived?'ARCHIVED':bookmark.read?'READ':'TO READ',`state${bookmark.read?' read':''}`));
   const heading=el('h3'),link=el('a',bookmark.title);link.href=bookmark.url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',`${bookmark.title} (opens in a new tab)`);heading.append(link);
   card.append(meta,heading,el('p',new URL(bookmark.url).hostname,'domain'));
-  if(bookmark.notes)card.append(el('p',bookmark.notes,'notes'));
+  if(bookmark.notes){const note=el('details',undefined,'note-details');note.append(el('summary','Saved note'),el('p',bookmark.notes,'notes'));card.append(note);}
   const tags=el('ul',undefined,'tags');tags.setAttribute('aria-label','Tags');for(const tag of bookmark.tags)tags.append(el('li',tag));card.append(tags);
   card.append(el('p',`Saved ${new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(bookmark.createdAt))}${bookmark.favorite?' · Favorite':''}`,'card-bottom'));
+  const actions=el('div',undefined,'card-actions');
+  for(const [key,label] of [['favorite',bookmark.favorite?'★ Favorite':'☆ Favorite'],['read',bookmark.read?'Mark unread':'Mark read'],['archived',bookmark.archived?'Restore':'Archive']]){
+   const button=el('button',label);button.type='button';button.disabled=readOnly;button.dataset.bookmarkId=bookmark.id;button.dataset.action=key;
+   if(key==='favorite')button.setAttribute('aria-pressed',String(bookmark.favorite));
+   button.setAttribute('aria-label',`${key==='favorite'?(bookmark.favorite?'Remove favorite':'Favorite'):label}: ${bookmark.title}`);
+   button.addEventListener('click',()=>changeState(bookmark.id,key));actions.append(button);
+  }
+  card.append(actions);
   container.append(card);
  }
+}
+function changeState(id,key){
+ try{
+  const current=library.bookmarks.find(bookmark=>bookmark.id===id);if(!current)throw new Error('Bookmark no longer exists.');
+  persist(setBookmarkState(library,id,{[key]:!current[key]},new Date().toISOString()));renderCards();
+  const target=[...document.querySelectorAll('[data-bookmark-id]')].find(button=>button.dataset.bookmarkId===id&&button.dataset.action===key)??[...document.querySelectorAll('[data-view]')].find(button=>button.dataset.view===view);target?.focus();
+  message(key==='archived'?(current.archived?'Link restored to saved views.':'Link archived. Its reading and favorite states were kept.'):'Link state saved. No target page was fetched.');
+ }catch(failure){message(`${failure.message} Saved links and form drafts were kept.`,true);}
 }
 function render(){renderFilters();renderCards();$('sourceProblem').hidden=!readOnly;$('bookmarkForm').querySelector('button[type="submit"]').disabled=readOnly;$('collectionForm').querySelector('button[type="submit"]').disabled=readOnly;}
 for(const id of ['search','sort','collectionFilter','tagFilter'])$(id).addEventListener(id==='search'?'input':'change',renderCards);

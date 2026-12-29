@@ -2,9 +2,9 @@
 
 ## First daily batch
 
-- [ ] Validated URL identity, collection references, tags and guarded local persistence.
-- [ ] Distinct link-card library with capture, collections, composed search/filter controls.
-- [ ] Explicit read/unread, favorite and reversible archive actions.
+- [x] Validated URL identity, collection references, tags and guarded local persistence.
+- [x] Distinct link-card library with capture, collections, composed search/filter controls.
+- [x] Explicit read/unread, favorite and reversible archive actions.
 
 ## Remaining local core
 
