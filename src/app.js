@@ -1,0 +1,56 @@
+import {createCollection,addBookmark,selectBookmarks} from './domain.js';
+import {KEY,readLibrary,saveLibrary,readOriginalLibrary} from './store.js';
+const $=id=>document.getElementById(id);
+const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
+let storage;try{storage=window.localStorage;}catch{}
+let {library,snapshot,error}=readLibrary(storage),readOnly=Boolean(error),view='active';
+const message=(text,failed=false)=>{$('message').textContent=text;$('message').classList.toggle('error',failed);};
+const filters=()=>({query:$('search').value,collectionId:JSON.parse($('collectionFilter').value),tag:JSON.parse($('tagFilter').value),view,sort:$('sort').value});
+function assertFresh(){if(readOnly)throw new Error('Saving is paused to preserve the original library.');if(storage.getItem(KEY)!==snapshot)throw new Error('Saved links changed in another tab. Copy your drafts before reloading this page.');}
+function persist(next){assertFresh();const saved=saveLibrary(storage,next,snapshot);library=saved.library;snapshot=saved.snapshot;}
+function options(id,rows,allText){const select=$(id),previous=select.value;select.replaceChildren();const all=el('option',allText);all.value='null';select.append(all);for(const [value,text] of rows){const option=el('option',text);option.value=JSON.stringify(value);select.append(option);}select.value=[...select.options].some(option=>option.value===previous)?previous:'null';}
+function renderFilters(){
+ const collections=[...library.collections].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name]);
+ options('collectionFilter',collections,'All collections');options('collection',collections,'Unfiled');
+ options('tagFilter',[...new Set(library.bookmarks.flatMap(b=>b.tags))].sort().map(tag=>[tag,tag]),'All tags');
+}
+function renderCards(){
+ const bookmarks=selectBookmarks(library,filters()),container=$('bookmarks');container.replaceChildren();
+ const archived=library.bookmarks.filter(b=>b.archived).length;$('resultCount').textContent=`${bookmarks.length} shown · ${library.bookmarks.length-archived} saved · ${archived} archived`;
+ if(!bookmarks.length){const empty=el('div',undefined,'empty');empty.append(el('h3',library.bookmarks.length?'Nothing on this shelf.':'Good finds belong here.'),el('p',library.bookmarks.length?'Try another view, collection, tag or search.':'Save a useful link, add a note, and give it a little room.'));container.append(empty);return;}
+ const collections=new Map(library.collections.map(c=>[c.id,c.name]));
+ for(const bookmark of bookmarks){
+  const card=el('article',undefined,'link-card'),meta=el('div',undefined,'card-meta');meta.append(el('span',collections.get(bookmark.collectionId)||'Unfiled'),el('span',bookmark.archived?'ARCHIVED':bookmark.read?'READ':'TO READ',`state${bookmark.read?' read':''}`));
+  const heading=el('h3'),link=el('a',bookmark.title);link.href=bookmark.url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',`${bookmark.title} (opens in a new tab)`);heading.append(link);
+  card.append(meta,heading,el('p',new URL(bookmark.url).hostname,'domain'));
+  if(bookmark.notes)card.append(el('p',bookmark.notes,'notes'));
+  const tags=el('ul',undefined,'tags');tags.setAttribute('aria-label','Tags');for(const tag of bookmark.tags)tags.append(el('li',tag));card.append(tags);
+  card.append(el('p',`Saved ${new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date(bookmark.createdAt))}${bookmark.favorite?' · Favorite':''}`,'card-bottom'));
+  container.append(card);
+ }
+}
+function render(){renderFilters();renderCards();$('sourceProblem').hidden=!readOnly;$('bookmarkForm').querySelector('button[type="submit"]').disabled=readOnly;$('collectionForm').querySelector('button[type="submit"]').disabled=readOnly;}
+for(const id of ['search','sort','collectionFilter','tagFilter'])$(id).addEventListener(id==='search'?'input':'change',renderCards);
+for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{view=button.dataset.view;for(const tab of document.querySelectorAll('[data-view]'))tab.setAttribute('aria-pressed',String(tab===button));renderCards();});
+$('newBookmark').addEventListener('click',()=>{$('intakeError').textContent='';$('intake').showModal();$('title').focus();});
+$('closeIntake').addEventListener('click',()=>$('intake').close());
+$('clearIntake').addEventListener('click',()=>{if(confirm('Discard this unsaved link draft?')){$('bookmarkForm').reset();$('intakeError').textContent='';$('title').focus();}});
+$('bookmarkForm').addEventListener('submit',event=>{
+ event.preventDefault();$('intakeError').textContent='';
+ try{
+  const tags=$('tags').value.trim()?$('tags').value.split(',').map(tag=>tag.trim()):[];
+  persist(addBookmark(library,{title:$('title').value,url:$('url').value,notes:$('notes').value,tags,collectionId:JSON.parse($('collection').value)},crypto.randomUUID(),new Date().toISOString()));
+  $('bookmarkForm').reset();$('intake').close();render();message('Link saved on this device. No preview was fetched.');
+ }catch(failure){$('intakeError').textContent=`${failure.message} Your draft was kept.`;}
+});
+$('collectionForm').addEventListener('submit',event=>{
+ event.preventDefault();$('collectionError').textContent='';
+ try{persist(createCollection(library,$('collectionName').value,crypto.randomUUID()));$('collectionForm').reset();render();message('Collection created. Existing link drafts were kept.');}
+ catch(failure){$('collectionError').textContent=`${failure.message} Your collection draft was kept.`;}
+});
+$('rawDownload').addEventListener('click',()=>{
+ try{const raw=readOriginalLibrary(storage);if(raw===null)throw new Error('No original text is stored.');const url=URL.createObjectURL(new Blob([raw],{type:'text/plain;charset=utf-8'})),link=el('a');link.href=url;link.download='link-cabinet-original.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ catch(failure){message(failure.message,true);}
+});
+window.addEventListener('storage',event=>{if(event.key===KEY||event.key===null)message('Saved links changed in another tab. Drafts were kept; copy them before reloading this page.',true);});
+render();if(error)message(error,true);
