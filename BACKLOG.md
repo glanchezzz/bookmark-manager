@@ -11,7 +11,9 @@
 - [x] Versioned full backups and validated identity/conflict-safe restore previews.
 - [x] Stable bookmark/collection editing with stale draft guards.
 - [x] Explicit draft-preserving reload and original source recovery.
-- [ ] Filtered portable reports and reproducible fictional lifecycle release documentation.
+- [x] Filtered portable reports and reproducible fictional lifecycle release documentation.
+
+Core local scope completed December 30, 2026. Advance to appointment-booking-system after verified push. Future changes should address a concrete defect, explicit request or the deferred visual-verification gap; avoid indefinite expansion.
 
 ## Deferred
 

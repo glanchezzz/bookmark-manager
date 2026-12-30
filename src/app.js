@@ -123,7 +123,7 @@ $('backupFile').addEventListener('change',async()=>{
 $('reloadSaved').addEventListener('click',()=>{
  try{storage=window.localStorage;}catch{readOnly=true;render();message('Saved storage is inaccessible. Writes are paused; drafts and the last readable view were kept.',true);return;}
  try{
-  const next=readForReload(storage,{captureCollectionId:JSON.parse($('collection').value),bookmarks:[...bookmarkDrafts].map(([bookmarkId,draft])=>({bookmarkId,original:draft.original})),collections:[...collectionDrafts].map(([collectionId,draft])=>({collectionId,originalName:draft.originalName}))});
+  const next=readForReload(storage,{captureCollectionId:JSON.parse($('collection').value),bookmarks:[...bookmarkDrafts].map(([bookmarkId,draft])=>({bookmarkId,original:draft.original,selectedCollectionId:draft.values.collectionId})),collections:[...collectionDrafts].map(([collectionId,draft])=>({collectionId,originalName:draft.originalName}))});
   if(next.error){readOnly=true;render();message(`${next.error} Drafts and the last readable view were kept.`,true);return;}
   library=next.library;snapshot=next.snapshot;readOnly=false;render();message('Saved library reloaded. Capture, collection and edit drafts were kept.');
  }catch(failure){message(failure.message,true);}

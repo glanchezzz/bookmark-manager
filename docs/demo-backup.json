@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "library": {
+    "version": 1,
+    "collections": [
+      {
+        "id": "demo-reading",
+        "name": "Fictional reading"
+      },
+      {
+        "id": "demo-reference",
+        "name": "Fictional reference"
+      }
+    ],
+    "bookmarks": [
+      {
+        "id": "demo-guide",
+        "title": "Fictional reading guide",
+        "url": "https://example.com/reading",
+        "notes": "Fictional saved note for a public example link.",
+        "tags": [
+          "ideas",
+          "reading"
+        ],
+        "collectionId": "demo-reading",
+        "read": false,
+        "archived": false,
+        "favorite": true,
+        "createdAt": "2026-12-30T10:00:00.000Z",
+        "updatedAt": "2026-12-30T10:15:00.000Z"
+      },
+      {
+        "id": "demo-reference-link",
+        "title": "Fictional reference page",
+        "url": "https://example.com/reference#overview",
+        "notes": "Fictional reference already reviewed.",
+        "tags": [
+          "reference"
+        ],
+        "collectionId": "demo-reference",
+        "read": true,
+        "archived": true,
+        "favorite": false,
+        "createdAt": "2026-12-30T11:00:00.000Z",
+        "updatedAt": "2026-12-30T11:15:00.000Z"
+      }
+    ]
+  }
+}

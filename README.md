@@ -1,5 +1,7 @@
 # Link Cabinet
 
+Core local implementation complete December 30, 2026. Browser visual/end-to-end verification and hosting remain deferred.
+
 A personal, local link library with collections, tags and a deliberate reading queue. Its pale rose card catalogue uses serif link titles, compact state markers and horizontal library views, distinct from the portfolio's stock sheet and helpdesk workbench.
 
 Use Node 22 or newer. Run `npm start` and open http://127.0.0.1:3118. Run `npm test` for automated checks. No dependency installation is required; Ruby and Le Wagon stay untouched. The server binds only to this computer.
@@ -25,3 +27,7 @@ Full JSON backups contain all collections, links, notes and states. Incoming, sa
 **Edit link** changes title, URL, notes, tags and collection while retaining ID, saved time and current read/favorite/archive states. The original editable fields must still match; unrelated state changes do not invalidate an edit. URL/collection uniqueness and references are revalidated. Renaming a collection keeps its ID and all bookmark references; stale rename baselines and duplicate names reject. Edit/rename drafts are retained through filtering, state actions and explicit reload. A changed/removed original pauses reload until the draft is copied/canceled. Clear/cancel affects only unsaved fields. Actual browser page reload still discards memory-only drafts.
 
 View CSV/text reports reuse the current search, collection, tag, view and sorting controls. They contain full notes, URLs, current collection names, tags, reading/favorite/archive states and UTC timestamps. CSV quotes all cells and prefixes formula-like text with an apostrophe. Reports are not restorable backups. Every structured export checks saved-source freshness and does not fetch target URLs.
+
+Reload also protects the collection newly selected in an unsaved link edit, even when the saved link's original collection is unchanged. If that draft collection disappears, reload pauses before replacing options or form values; copy/cancel the edit first.
+
+The fictional [demo backup](docs/demo-backup.json), [walkthrough](docs/WALKTHROUGH.md) and [architecture notes](docs/ARCHITECTURE.md) document reproducible behavior and limitations. Portable lifecycle tests use in-memory storage and never access personal browser data.

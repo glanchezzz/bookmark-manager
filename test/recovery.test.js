@@ -15,8 +15,13 @@ test('unrelated state changes reload without rebasing editable draft fields or w
 test('missing capture reference and changed bookmark/collection bases pause reload',()=>{
  assert.throws(()=>guardDrafts(emptyLibrary(),{captureCollectionId:'reading'}),/capture draft collection/);
  const changed=structuredClone(library);changed.bookmarks[0].notes='Changed elsewhere';assert.throws(()=>guardDrafts(changed,{bookmarks:[{bookmarkId:'demo',original}]}),/link changed/);
- assert.throws(()=>guardDrafts(emptyLibrary(),{bookmarks:[{bookmarkId:'demo',original}]}),/link changed/);
+ assert.throws(()=>guardDrafts(emptyLibrary(),{bookmarks:[{bookmarkId:'demo',original,selectedCollectionId:null}]}),/link changed/);
  const renamed=structuredClone(library);renamed.collections[0].name='New name';assert.throws(()=>guardDrafts(renamed,{collections:[{collectionId:'reading',originalName:'Reading'}]}),/collection changed/);
+});
+test('reload protects a newly selected edit collection even when the original bookmark is unchanged',()=>{
+ const withExtra=createCollection(library,'Other shelf','other'),drafts={bookmarks:[{bookmarkId:'demo',original,selectedCollectionId:'other'}]},before=structuredClone(drafts);
+ assert.deepEqual(readForReload(source(JSON.stringify(withExtra)),drafts).library,withExtra);
+ const removed=source(JSON.stringify(library));assert.throws(()=>readForReload(removed,drafts),/edit draft collection was removed/);assert.deepEqual(drafts,before);assert.equal(removed.writes,0);
 });
 test('corrupt inaccessible and repaired source reloads never write or erase original text',()=>{
  const corrupt=source('{broken');assert.ok(readForReload(corrupt,{}).error);assert.equal(readForReload(corrupt,{}).snapshot,'{broken');assert.equal(corrupt.writes,0);
