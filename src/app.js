@@ -3,6 +3,7 @@ import {KEY,readLibrary,saveLibrary,readOriginalLibrary} from './store.js';
 import {createBackup,parseBackup,MAX_BACKUP_BYTES} from './backup.js';
 import {readForReload} from './recovery.js';
 import {bookmarkBase,editBookmark,renameCollection} from './editing.js';
+import {libraryCsv,libraryText} from './reports.js';
 const $=id=>document.getElementById(id);
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
 let storage;try{storage=window.localStorage;}catch{}
@@ -80,7 +81,7 @@ function changeState(id,key){
   message(key==='archived'?(current.archived?'Link restored to saved views.':'Link archived. Its reading and favorite states were kept.'):'Link state saved. No target page was fetched.');
  }catch(failure){message(`${failure.message} Saved links and form drafts were kept.`,true);}
 }
-function render(){renderFilters();renderCards();renderCollectionEditors();$('sourceProblem').hidden=!readOnly;$('bookmarkForm').querySelector('button[type="submit"]').disabled=readOnly;$('collectionForm').querySelector('button[type="submit"]').disabled=readOnly;$('backupDownload').disabled=readOnly;$('backupFile').disabled=readOnly;}
+function render(){renderFilters();renderCards();renderCollectionEditors();$('sourceProblem').hidden=!readOnly;$('bookmarkForm').querySelector('button[type="submit"]').disabled=readOnly;$('collectionForm').querySelector('button[type="submit"]').disabled=readOnly;for(const id of ['backupDownload','backupFile','csvDownload','textDownload'])$(id).disabled=readOnly;}
 for(const id of ['search','sort','collectionFilter','tagFilter'])$(id).addEventListener(id==='search'?'input':'change',renderCards);
 for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{view=button.dataset.view;for(const tab of document.querySelectorAll('[data-view]'))tab.setAttribute('aria-pressed',String(tab===button));renderCards();});
 $('newBookmark').addEventListener('click',()=>{$('intakeError').textContent='';$('intake').showModal();$('title').focus();});
@@ -104,6 +105,10 @@ $('rawDownload').addEventListener('click',()=>{
  catch(failure){message(failure.message,true);}
 });
 $('backupDownload').addEventListener('click',()=>{try{assertFresh();download(createBackup(library),'link-cabinet-backup.json','application/json');message('Full library backup downloaded. Keep it somewhere safe.');}catch(failure){message(failure.message,true);}});
+for(const [id,report,extension,type] of [['csvDownload',libraryCsv,'csv','text/csv;charset=utf-8'],['textDownload',libraryText,'txt','text/plain;charset=utf-8']])$(id).addEventListener('click',()=>{
+ try{assertFresh();download(report(library,filters()),`link-cabinet-view.${extension}`,type);message('Current filtered view exported. Reports are not restorable backups; no URLs were fetched.');}
+ catch(failure){message(failure.message,true);}
+});
 $('backupFile').addEventListener('change',async()=>{
  const file=$('backupFile').files[0];if(!file)return;
  try{
