@@ -1,13 +1,14 @@
 import {createCollection,addBookmark,selectBookmarks,setBookmarkState} from './domain.js';
 import {KEY,readLibrary,saveLibrary,readOriginalLibrary} from './store.js';
 import {createBackup,parseBackup,MAX_BACKUP_BYTES} from './backup.js';
+import {readForReload} from './recovery.js';
 const $=id=>document.getElementById(id);
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
 let storage;try{storage=window.localStorage;}catch{}
 let {library,snapshot,error}=readLibrary(storage),readOnly=Boolean(error),view='active';
 const message=(text,failed=false)=>{$('message').textContent=text;$('message').classList.toggle('error',failed);};
 const filters=()=>({query:$('search').value,collectionId:JSON.parse($('collectionFilter').value),tag:JSON.parse($('tagFilter').value),view,sort:$('sort').value});
-function assertFresh(){if(readOnly)throw new Error('Saving is paused to preserve the original library.');if(storage.getItem(KEY)!==snapshot)throw new Error('Saved links changed in another tab. Copy your drafts before reloading this page.');}
+function assertFresh(){if(readOnly)throw new Error('Saving is paused to preserve the original library.');if(storage.getItem(KEY)!==snapshot)throw new Error('Saved links changed in another tab. Use Reload saved library to check drafts before refreshing.');}
 function persist(next){assertFresh();const saved=saveLibrary(storage,next,snapshot);library=saved.library;snapshot=saved.snapshot;}
 function download(text,filename,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([text],{type})),link=el('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function options(id,rows,allText){const select=$(id),previous=select.value;select.replaceChildren();const all=el('option',allText);all.value='null';select.append(all);for(const [value,text] of rows){const option=el('option',text);option.value=JSON.stringify(value);select.append(option);}select.value=[...select.options].some(option=>option.value===previous)?previous:'null';}
@@ -82,5 +83,13 @@ $('backupFile').addEventListener('change',async()=>{
  }catch(failure){message(`${failure.message} Saved links and drafts were kept.`,true);}
  finally{$('backupFile').value='';}
 });
-window.addEventListener('storage',event=>{if(event.key===KEY||event.key===null)message('Saved links changed in another tab. Drafts were kept; copy them before reloading this page.',true);});
+$('reloadSaved').addEventListener('click',()=>{
+ try{storage=window.localStorage;}catch{readOnly=true;render();message('Saved storage is inaccessible. Writes are paused; drafts and the last readable view were kept.',true);return;}
+ try{
+  const next=readForReload(storage,{captureCollectionId:JSON.parse($('collection').value)});
+  if(next.error){readOnly=true;render();message(`${next.error} Drafts and the last readable view were kept.`,true);return;}
+  library=next.library;snapshot=next.snapshot;readOnly=false;render();message('Saved library reloaded. Capture and collection drafts were kept.');
+ }catch(failure){message(failure.message,true);}
+});
+window.addEventListener('storage',event=>{if(event.key===KEY||event.key===null)message('Saved links changed in another tab. Drafts were kept. Use Reload saved library before refreshing.',true);});
 render();if(error)message(error,true);
