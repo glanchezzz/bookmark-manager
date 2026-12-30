@@ -9,7 +9,7 @@
 ## Remaining local core
 
 - [x] Versioned full backups and validated identity/conflict-safe restore previews.
-- [ ] Stable bookmark/collection editing with stale draft guards.
+- [x] Stable bookmark/collection editing with stale draft guards.
 - [x] Explicit draft-preserving reload and original source recovery.
 - [ ] Filtered portable reports and reproducible fictional lifecycle release documentation.
 
